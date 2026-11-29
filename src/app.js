@@ -40,6 +40,7 @@
     resizeW: document.getElementById("resize-w"),
     resizeH: document.getElementById("resize-h"),
     resizeApply: document.getElementById("resize-apply"),
+    linkRatio: document.getElementById("link-ratio"),
     exportFormat: document.getElementById("export-format"),
     exportQuality: document.getElementById("export-quality"),
     qualityRow: document.getElementById("quality-row"),
@@ -72,6 +73,7 @@
     scale: 1,
     compare: false,
     dpi: 96,
+    ratioLinked: true,
     cropMode: false,
     crop: null,
     cropFixed: null,
@@ -536,6 +538,46 @@
     window.addEventListener("resize", () => render());
   }
 
+  function currentExportCanvas() {
+    if (state.cropMode && state.crop && state.result) {
+      const c = clampCrop(state.crop);
+      const canvas = document.createElement("canvas");
+      canvas.width = c.w;
+      canvas.height = c.h;
+      canvas.getContext("2d").drawImage(state.result, c.x, c.y, c.w, c.h, 0, 0, c.w, c.h);
+      return canvas;
+    }
+    return state.result;
+  }
+
+  function setRatioLinked(on) {
+    state.ratioLinked = Boolean(on);
+    els.linkRatio.classList.toggle("off", !state.ratioLinked);
+    try {
+      localStorage.setItem("modipix-link-ratio", state.ratioLinked ? "1" : "0");
+    } catch (err) {}
+  }
+
+  function setupRatioLink() {
+    let saved = true;
+    try {
+      const v = localStorage.getItem("modipix-link-ratio");
+      if (v !== null) saved = v === "1";
+    } catch (err) {}
+    setRatioLinked(saved);
+    els.linkRatio.addEventListener("click", () => setRatioLinked(!state.ratioLinked));
+    els.resizeW.addEventListener("input", () => {
+      if (!state.ratioLinked || !state.work) return;
+      const w = parseFloat(els.resizeW.value);
+      if (w > 0) els.resizeH.value = Math.max(1, Math.round((w * state.work.height) / state.work.width));
+    });
+    els.resizeH.addEventListener("input", () => {
+      if (!state.ratioLinked || !state.work) return;
+      const h = parseFloat(els.resizeH.value);
+      if (h > 0) els.resizeW.value = Math.max(1, Math.round((h * state.work.width) / state.work.height));
+    });
+  }
+
   function bindEvents() {
     els.fileInput.addEventListener("change", () => {
       if (els.fileInput.files && els.fileInput.files[0]) loadFile(els.fileInput.files[0]);
@@ -668,11 +710,12 @@
     });
 
     els.exportBtn.addEventListener("click", async () => {
-      if (!state.result) return;
+      const source = currentExportCanvas();
+      if (!source) return;
       const format = els.exportFormat.value;
       const quality = parseInt(els.exportQuality.value, 10) / 100;
       const ext = format === "image/png" ? "png" : format === "image/jpeg" ? "jpg" : "webp";
-      const blob = await new Promise((resolve) => state.result.toBlob(resolve, format, quality));
+      const blob = await new Promise((resolve) => source.toBlob(resolve, format, quality));
       if (!blob) return;
       let out = blob;
       if (format === "image/png" || format === "image/jpeg") {
@@ -692,6 +735,7 @@
     });
 
     setupResizer();
+    setupRatioLink();
     setupAutoRender();
   }
 

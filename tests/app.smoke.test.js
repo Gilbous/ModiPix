@@ -33,6 +33,20 @@ globalThis.Image = FakeImage;
 URL.createObjectURL = () => "blob:fake";
 URL.revokeObjectURL = () => {};
 
+class FakeBlob {
+  constructor(parts, opts) {
+    this.parts = parts;
+    this.type = opts && opts.type;
+  }
+  arrayBuffer() {
+    return Promise.resolve(this.parts[0]);
+  }
+}
+globalThis.Blob = FakeBlob;
+
+const realSetTimeout = globalThis.setTimeout;
+globalThis.setTimeout = (fn, ms, ...args) => realSetTimeout(fn, Math.min(ms || 0, 50), ...args);
+
 globalThis.requestAnimationFrame = (fn) => setTimeout(fn, 0);
 globalThis.ResizeObserver = class {
   constructor(cb) {
@@ -68,6 +82,8 @@ globalThis.ModiPixMetadata = require("../src/metadata.js");
 
 const elements = {};
 const docListeners = {};
+const createdAnchors = [];
+const createdCanvases = [];
 
 function fire(el, type, ev) {
   const e = ev || {};
@@ -227,6 +243,10 @@ function makeEl(tag, id) {
         ctx._img = null;
       },
     });
+    el.toBlob = (cb, type) => {
+      el.__toBlobCanvas = true;
+      cb(new FakeBlob([new Uint8Array(8).buffer], { type: type || "image/png" }));
+    };
   }
   return el;
 }
@@ -240,7 +260,15 @@ globalThis.document = {
     return elements[id];
   },
   createElement(tag) {
-    return makeEl(tag);
+    const el = makeEl(tag);
+    if (tag === "a") {
+      createdAnchors.push(el);
+      el.click = () => {
+        el.__clicked = true;
+      };
+    }
+    if (tag === "canvas") createdCanvases.push(el);
+    return el;
   },
   querySelectorAll() {
     return [];
@@ -297,6 +325,22 @@ test("filters repaint the canvas in real time, in memory only", async () => {
   assert.ok(Math.abs(img.data[0] - 27) <= 1, "invert applied on top, pixel=" + img.data[0]);
 });
 
+test("L/H link preserves proportions when only one field changes", async () => {
+  const w = $("resize-w");
+  const h = $("resize-h");
+  w.value = "8";
+  fire(w, "input");
+  assert.equal(Number(h.value), 8);
+  fire($("link-ratio"), "click");
+  w.value = "10";
+  fire(w, "input");
+  assert.equal(Number(h.value), 8);
+  fire($("link-ratio"), "click");
+  h.value = "6";
+  fire(h, "input");
+  assert.equal(Number(w.value), 6);
+});
+
 test("cm crop prepares a locked frame and applies the exact target size", async () => {
   $("crop-dpi").value = "300";
   $("crop-wcm").value = "10";
@@ -306,6 +350,18 @@ test("cm crop prepares a locked frame and applies the exact target size", async 
   assert.equal($("crop-overlay").hidden, false);
   assert.ok($("dims").textContent.indexOf("@ 300 dpi") !== -1, "dims updated without window resize: " + $("dims").textContent);
   assert.ok($("crop-info").textContent.indexOf("cadre") !== -1);
+
+  $("export-format").value = "image/png";
+  fire($("export-btn"), "click");
+  await tick();
+  const exported = createdCanvases.filter((c) => c.__toBlobCanvas).pop();
+  assert.ok(exported, "export produced from a canvas");
+  assert.equal(exported.width, 1181);
+  assert.equal(exported.height, 1772);
+  const anchor = createdAnchors[createdAnchors.length - 1];
+  assert.ok(anchor && anchor.__clicked, "download triggered");
+  assert.ok(anchor.download.endsWith(".png"), anchor.download);
+
   fire($("crop-apply"), "click");
   await tick();
   assert.equal($("crop-overlay").hidden, true);

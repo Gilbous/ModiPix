@@ -280,3 +280,7 @@ input[type="range"] {
 #crop-box.fixed .handle {
   display: none;
 }
+
+#link-ratio.off {
+  opacity: 0.35;
+}

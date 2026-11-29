@@ -21,8 +21,8 @@ python3 -m http.server 8000
 
 1. Ouvrez une image : bouton **Ouvrir**, glisser-déposer dans la zone de travail, ou coller une image (Ctrl+V).
 2. Ajustez les **filtres** (luminosité, contraste, saturation, gamma, teinte, flou, netteté, vignettage, N&B, sépia, négatif).
-3. **Géométrie** : rotation 90°, retournements, redimensionnement en pixels.
-4. **Recadrage en centimètres** : choisissez la **définition (DPI)** (96, 150, 300, 600) et la **taille finale en cm** (L × H), puis cliquez sur **Préparer le recadrage**. L'image est agrandie/réduite pour couvrir la taille cible (une dimension est exacte, l'autre déborde), un **cadre de la taille exacte en cm** apparaît : déplacez-le pour recentrer, puis **Valider**. Seul le contenu du cadre est conservé et exporté, à la taille demandée en cm.
+3. **Géométrie** : rotation 90°, retournements, redimensionnement en pixels. Le bouton **🔗** lie la largeur et la hauteur : si vous ne changez qu'une des deux valeurs, l'autre est recalculée pour conserver les proportions de l'image (état mémorisé).
+4. **Recadrage en centimètres** : choisissez la **définition (DPI)** (96, 150, 300, 600) et la **taille finale en cm** (L × H), puis cliquez sur **Préparer le recadrage**. L'image est agrandie/réduite pour couvrir la taille cible (une dimension est exacte, l'autre déborde), un **cadre de la taille exacte en cm** apparaît : déplacez-le pour recentrer, puis **Valider**. **Seul le contenu du cadre est exporté**, à la taille demandée en cm — même si vous exportez directement pendant que le cadre est affiché, sans cliquer sur Valider.
 5. **Historique** : Annuler / Rétablir (Ctrl+Z, Ctrl+Shift+Z ou Ctrl+Y).
 6. **Comparer avant / après** avec le curseur, zoomez avec le curseur ou la molette.
 7. **Exporter** en PNG, JPEG ou WebP (avec réglage de qualité). Pour PNG et JPEG, la définition (DPI) est inscrite dans les métadonnées du fichier, donc la taille en cm est conservée à l'ouverture dans d'autres logiciels.
