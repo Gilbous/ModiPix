@@ -1,0 +1,10 @@
+{
+  "name": "modipix",
+  "version": "1.0.0",
+  "description": "Application 100% locale de retouche d'image",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000"
+  }
+}

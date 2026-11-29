@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ModiPix — Retouche d'image 100% locale</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <h1>ModiPix</h1>
+    <p class="tagline">Retouche d'image 100% locale — aucune image n'est envoyée sur Internet.</p>
+  </header>
+  <main>
+    <aside id="sidebar">
+      <section>
+        <h2>Ouvrir</h2>
+        <input type="file" id="file-input" accept="image/*">
+        <p class="hint">Glissez-déposez une image dans la zone de travail, ou collez-la (Ctrl+V).</p>
+      </section>
+      <section id="filters-section" hidden>
+        <h2>Filtres</h2>
+        <div id="filter-list"></div>
+        <button id="reset-filters" type="button" class="full">Réinitialiser les filtres</button>
+      </section>
+      <section id="geometry-section" hidden>
+        <h2>Géométrie</h2>
+        <div class="row">
+          <button type="button" data-geometry="rotate-left" title="Rotation 90° anti-horaire">⟲ 90°</button>
+          <button type="button" data-geometry="rotate-right" title="Rotation 90° horaire">⟳ 90°</button>
+        </div>
+        <div class="row">
+          <button type="button" data-geometry="flip-h">Retourner H</button>
+          <button type="button" data-geometry="flip-v">Retourner V</button>
+        </div>
+        <div class="row">
+          <button type="button" id="crop-toggle">Recadrer</button>
+          <button type="button" id="crop-apply" hidden>Valider</button>
+          <button type="button" id="crop-cancel" hidden>Annuler</button>
+        </div>
+        <div class="row resize-row">
+          <label>L <input type="number" id="resize-w" min="1" step="1"></label>
+          <label>H <input type="number" id="resize-h" min="1" step="1"></label>
+          <button type="button" id="resize-apply">Redimensionner</button>
+        </div>
+      </section>
+      <section id="export-section" hidden>
+        <h2>Exporter</h2>
+        <div class="row">
+          <select id="export-format">
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg">JPEG</option>
+            <option value="image/webp">WebP</option>
+          </select>
+          <label id="quality-row">Q <input type="range" id="export-quality" min="10" max="100" value="92"></label>
+        </div>
+        <button id="export-btn" type="button" class="full">Télécharger l'image</button>
+      </section>
+      <section id="history-section" hidden>
+        <h2>Historique</h2>
+        <div class="row">
+          <button type="button" id="undo" disabled>Annuler</button>
+          <button type="button" id="redo" disabled>Rétablir</button>
+        </div>
+      </section>
+    </aside>
+    <section id="stage">
+      <div id="drop-zone">
+        <p class="big">Aucune image chargée</p>
+        <p class="hint">Ouvrez un fichier image pour commencer</p>
+      </div>
+      <div id="canvas-wrap" hidden>
+        <canvas id="canvas-original"></canvas>
+        <div id="compare-top">
+          <canvas id="canvas-current"></canvas>
+        </div>
+        <div id="crop-overlay" hidden>
+          <div id="crop-box">
+            <span class="handle nw" data-handle="nw"></span>
+            <span class="handle n" data-handle="n"></span>
+            <span class="handle ne" data-handle="ne"></span>
+            <span class="handle w" data-handle="w"></span>
+            <span class="handle e" data-handle="e"></span>
+            <span class="handle sw" data-handle="sw"></span>
+            <span class="handle s" data-handle="s"></span>
+            <span class="handle se" data-handle="se"></span>
+          </div>
+        </div>
+      </div>
+      <div id="toolbar" hidden>
+        <label>Zoom
+          <input type="range" id="zoom" min="10" max="400" value="100">
+          <span id="zoom-value">100%</span>
+        </label>
+        <label class="compare-toggle">
+          <input type="checkbox" id="compare-mode"> Comparer avant / après
+        </label>
+        <input type="range" id="compare-slider" min="0" max="1000" value="1000" hidden>
+        <span id="dims"></span>
+      </div>
+    </section>
+  </main>
+  <script src="src/pixels.js"></script>
+  <script src="src/history.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,247 @@
+:root {
+  --bg: #14161a;
+  --bg-panel: #1d2026;
+  --bg-raised: #262a32;
+  --border: #333845;
+  --text: #e8eaee;
+  --text-dim: #9aa1ad;
+  --accent: #4f8cff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+}
+
+header {
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 20px;
+  color: var(--accent);
+}
+
+.tagline {
+  margin: 0;
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+main {
+  display: flex;
+  height: calc(100% - 49px);
+}
+
+#sidebar {
+  width: 280px;
+  min-width: 280px;
+  overflow-y: auto;
+  background: var(--bg-panel);
+  border-right: 1px solid var(--border);
+  padding: 12px;
+}
+
+#sidebar section {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+#sidebar h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+}
+
+.hint {
+  color: var(--text-dim);
+  font-size: 12px;
+}
+
+.big {
+  font-size: 18px;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+button, select {
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.full {
+  width: 100%;
+  margin-top: 6px;
+}
+
+input[type="file"] {
+  width: 100%;
+  color: var(--text-dim);
+}
+
+input[type="number"] {
+  width: 64px;
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 6px;
+}
+
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+.filter-row {
+  display: grid;
+  grid-template-columns: 86px 1fr 38px;
+  gap: 6px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+.filter-row .value {
+  text-align: right;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.filter-row.toggle {
+  grid-template-columns: 86px 1fr;
+}
+
+#stage {
+  flex: 1;
+  position: relative;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+#drop-zone {
+  margin: auto;
+  text-align: center;
+  color: var(--text-dim);
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 48px 64px;
+}
+
+#drop-zone.drag {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+#canvas-wrap {
+  position: relative;
+  margin: auto;
+  line-height: 0;
+}
+
+#canvas-wrap canvas {
+  display: block;
+}
+
+#canvas-original {
+  position: absolute;
+  inset: 0;
+}
+
+#compare-top {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+#toolbar {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 8px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+#toolbar label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-dim);
+}
+
+#compare-slider {
+  width: 160px;
+}
+
+#dims {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+#crop-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  cursor: crosshair;
+}
+
+#crop-box {
+  position: absolute;
+  border: 2px solid var(--accent);
+  background: rgba(79, 140, 255, 0.08);
+  cursor: move;
+}
+
+#crop-box .handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+.handle.nw { left: -6px; top: -6px; cursor: nwse-resize; }
+.handle.n  { left: calc(50% - 6px); top: -6px; cursor: ns-resize; }
+.handle.ne { right: -6px; top: -6px; cursor: nesw-resize; }
+.handle.w  { left: -6px; top: calc(50% - 6px); cursor: ew-resize; }
+.handle.e  { right: -6px; top: calc(50% - 6px); cursor: ew-resize; }
+.handle.sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
+.handle.s  { left: calc(50% - 6px); bottom: -6px; cursor: ns-resize; }
+.handle.se { right: -6px; bottom: -6px; cursor: nwse-resize; }
