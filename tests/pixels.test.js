@@ -208,6 +208,17 @@ test("rotate90 clockwise maps top-left to top-right", () => {
   assert.deepEqual(pixel(out, 1, 0).slice(0, 2), pixel(img, 0, 0).slice(0, 2));
 });
 
+test("applyPipeline chains steps that mutate or replace the image", () => {
+  const img = makeImage(4, 4, () => [100, 100, 100]);
+  const out = P.applyPipeline(img, [
+    (im) => P.applyBrightness(im, 50),
+    (im) => P.boxBlur(im, 1),
+    (im) => P.applyInvert(im),
+  ]);
+  assert.equal(img.data[0], 100);
+  assert.ok(Math.abs(out.data[0] - 27) <= 1, "brightness then invert, got " + out.data[0]);
+});
+
 test("index.html references existing local scripts and styles", () => {
   const root = path.join(__dirname, "..");
   const html = fs.readFileSync(path.join(root, "index.html"), "utf8");

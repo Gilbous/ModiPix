@@ -33,6 +33,9 @@ Le panneau de gauche est **redimensionnable** (tirer la barre verticale entre le
 
 Le traitement se fait exclusivement via l'API Canvas du navigateur, en local.
 L'application ne contient aucun appel réseau : vous pouvez l'utiliser hors ligne.
+Toutes les modifications (filtres, recadrage, etc.) sont appliquées **en temps réel,
+uniquement en mémoire** : rien n'est écrit sur disque tant que vous ne cliquez pas
+sur « Télécharger l'image ».
 
 ## Tests
 

@@ -149,7 +149,11 @@
     const canvas = document.createElement("canvas");
     canvas.width = imageData.width;
     canvas.height = imageData.height;
-    canvas.getContext("2d").putImageData(imageData, 0, 0);
+    canvas.getContext("2d").putImageData(
+      new ImageData(new Uint8ClampedArray(imageData.data), imageData.width, imageData.height),
+      0,
+      0
+    );
     return canvas;
   }
 
@@ -193,22 +197,31 @@
   function recompute() {
     if (!state.work) return;
     const img = snapshot(state.work);
-    const out = P.clone(img);
+    const steps = [];
     for (const f of FILTERS) {
       const v = state.params[f.id];
       if (f.type === "toggle") {
-        if (v) f.apply(out, 1);
+        if (v) steps.push((im) => f.apply(im, 1));
       } else if (v !== f.value) {
-        f.apply(out, v);
+        steps.push((im) => f.apply(im, v));
       }
     }
+    const out = P.applyPipeline(img, steps);
     if (!state.result || state.result.width !== state.work.width || state.result.height !== state.work.height) {
       state.result = document.createElement("canvas");
       state.result.width = state.work.width;
       state.result.height = state.work.height;
     }
-    state.result.getContext("2d").putImageData(out, 0, 0);
+    state.result.getContext("2d").putImageData(new ImageData(out.data, out.width, out.height), 0, 0);
     render();
+  }
+
+  function updateDims(dpi) {
+    if (!state.work) return;
+    const cmW = CM.cmFromPx(state.work.width, dpi);
+    const cmH = CM.cmFromPx(state.work.height, dpi);
+    els.dims.textContent = state.work.width + " × " + state.work.height + " px · " +
+      cmW.toFixed(1) + " × " + cmH.toFixed(1) + " cm @ " + dpi + " dpi";
   }
 
   function render() {
@@ -234,10 +247,7 @@
     const cctx = els.currentCanvas.getContext("2d");
     cctx.clearRect(0, 0, dispW, dispH);
     cctx.drawImage(state.result, 0, 0, dispW, dispH);
-    const cmW = CM.cmFromPx(state.work.width, state.dpi);
-    const cmH = CM.cmFromPx(state.work.height, state.dpi);
-    els.dims.textContent = state.work.width + " × " + state.work.height + " px · " +
-      cmW.toFixed(1) + " × " + cmH.toFixed(1) + " cm @ " + state.dpi + " dpi";
+    updateDims(state.dpi);
     updateCropOverlay();
   }
 
@@ -575,6 +585,10 @@
         else if (action === "flip-h") geometryOp((src) => flipCanvas(src, true));
         else if (action === "flip-v") geometryOp((src) => flipCanvas(src, false));
       });
+    });
+
+    els.cropDpi.addEventListener("change", () => {
+      updateDims(parseInt(els.cropDpi.value, 10) || state.dpi);
     });
 
     els.cropToggle.addEventListener("click", prepareCropCm);

@@ -304,6 +304,14 @@
     return out;
   }
 
+  function applyPipeline(image, steps) {
+    let out = clone(image);
+    for (const step of steps) {
+      out = step(out);
+    }
+    return out;
+  }
+
   function rotate90(image, times) {
     let t = ((times % 4) + 4) % 4;
     let out = image;
@@ -342,6 +350,7 @@
     sharpen: sharpen,
     vignette: vignette,
     convolve3: convolve3,
+    applyPipeline: applyPipeline,
     resize: resize,
     flipHorizontal: flipHorizontal,
     flipVertical: flipVertical,
