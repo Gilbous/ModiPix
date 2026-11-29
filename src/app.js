@@ -3,6 +3,8 @@
 
   const P = window.ModiPixPixels;
   const History = window.ModiPixHistory;
+  const CM = window.ModiPixCm;
+  const META = window.ModiPixMetadata;
 
   const FILTERS = [
     { id: "brightness", label: "Luminosité", type: "slider", min: -100, max: 100, step: 1, value: 0, apply: (img, v) => P.applyBrightness(img, v), format: (v) => String(v) },
@@ -19,6 +21,8 @@
   ];
 
   const els = {
+    sidebar: document.getElementById("sidebar"),
+    resizer: document.getElementById("resizer"),
     fileInput: document.getElementById("file-input"),
     filterList: document.getElementById("filter-list"),
     resetFilters: document.getElementById("reset-filters"),
@@ -29,6 +33,10 @@
     cropToggle: document.getElementById("crop-toggle"),
     cropApply: document.getElementById("crop-apply"),
     cropCancel: document.getElementById("crop-cancel"),
+    cropDpi: document.getElementById("crop-dpi"),
+    cropWcm: document.getElementById("crop-wcm"),
+    cropHcm: document.getElementById("crop-hcm"),
+    cropInfo: document.getElementById("crop-info"),
     resizeW: document.getElementById("resize-w"),
     resizeH: document.getElementById("resize-h"),
     resizeApply: document.getElementById("resize-apply"),
@@ -63,8 +71,10 @@
     zoom: 1,
     scale: 1,
     compare: false,
+    dpi: 96,
     cropMode: false,
     crop: null,
+    cropFixed: null,
     dragging: null,
   };
 
@@ -224,7 +234,10 @@
     const cctx = els.currentCanvas.getContext("2d");
     cctx.clearRect(0, 0, dispW, dispH);
     cctx.drawImage(state.result, 0, 0, dispW, dispH);
-    els.dims.textContent = state.work.width + " × " + state.work.height + " px";
+    const cmW = CM.cmFromPx(state.work.width, state.dpi);
+    const cmH = CM.cmFromPx(state.work.height, state.dpi);
+    els.dims.textContent = state.work.width + " × " + state.work.height + " px · " +
+      cmW.toFixed(1) + " × " + cmH.toFixed(1) + " cm @ " + state.dpi + " dpi";
     updateCropOverlay();
   }
 
@@ -244,6 +257,7 @@
       state.params = defaultParams();
       state.history = new History(20);
       state.zoom = 1;
+      state.dpi = 96;
       els.zoom.value = "100";
       els.zoomValue.textContent = "100%";
       state.compare = false;
@@ -263,6 +277,8 @@
       els.historySection.hidden = false;
       recompute();
       updateHistoryButtons();
+      requestAnimationFrame(() => recompute());
+      setTimeout(() => recompute(), 0);
     };
     img.onerror = () => URL.revokeObjectURL(url);
     img.src = url;
@@ -281,14 +297,12 @@
   function rotateCanvas(src, clockwise) {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d");
+    canvas.width = src.height;
+    canvas.height = src.width;
     if (clockwise) {
-      canvas.width = src.height;
-      canvas.height = src.width;
       ctx.translate(canvas.width, 0);
       ctx.rotate(Math.PI / 2);
     } else {
-      canvas.width = src.height;
-      canvas.height = src.width;
       ctx.translate(0, canvas.height);
       ctx.rotate(-Math.PI / 2);
     }
@@ -320,14 +334,55 @@
     return canvas;
   }
 
-  function enterCropMode() {
+  function clampCrop(crop) {
+    const W = state.work.width;
+    const H = state.work.height;
+    let w = state.cropFixed ? state.cropFixed.w : Math.max(10, crop.w);
+    let h = state.cropFixed ? state.cropFixed.h : Math.max(10, crop.h);
+    w = Math.min(w, W);
+    h = Math.min(h, H);
+    const x = Math.min(Math.max(0, crop.x), W - w);
+    const y = Math.min(Math.max(0, crop.y), H - h);
+    return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
+  }
+
+  function prepareCropCm() {
+    if (!state.work) return;
+    const dpi = parseInt(els.cropDpi.value, 10);
+    const wcm = parseFloat(els.cropWcm.value);
+    const hcm = parseFloat(els.cropHcm.value);
+    if (!(dpi > 0) || !(wcm > 0) || !(hcm > 0)) {
+      els.cropInfo.textContent = "Renseignez une définition (DPI) et une taille cible L × H en cm.";
+      return;
+    }
+    const t = CM.computeTargetScale(state.work.width, state.work.height, dpi, wcm, hcm);
+    state.dpi = dpi;
+    state.cropFixed = { w: t.frameW, h: t.frameH };
+    geometryOp((src) => resizeCanvas(src, t.width, t.height));
+    enterCropMode({
+      x: Math.round((t.width - t.frameW) / 2),
+      y: Math.round((t.height - t.frameH) / 2),
+      w: t.frameW,
+      h: t.frameH,
+    });
+    els.cropInfo.textContent =
+      "Image : " + t.width + " × " + t.height + " px = " +
+      CM.cmFromPx(t.width, dpi).toFixed(1) + " × " + CM.cmFromPx(t.height, dpi).toFixed(1) + " cm @ " + dpi + " dpi · " +
+      "cadre : " + wcm + " × " + hcm + " cm (" + t.frameW + " × " + t.frameH + " px). " +
+      "Déplacez le cadre pour recentrer, puis Valider. Seul le contenu du cadre sera exporté.";
+  }
+
+  function enterCropMode(crop) {
     if (!state.work || state.cropMode) return;
     state.cropMode = true;
-    const w = state.work.width;
-    const h = state.work.height;
-    const cw = Math.round(w * 0.8);
-    const ch = Math.round(h * 0.8);
-    state.crop = { x: Math.round((w - cw) / 2), y: Math.round((h - ch) / 2), w: cw, h: ch };
+    if (crop) {
+      state.crop = clampCrop(crop);
+    } else {
+      const w = state.work.width;
+      const h = state.work.height;
+      state.crop = { x: Math.round(w * 0.1), y: Math.round(h * 0.1), w: Math.round(w * 0.8), h: Math.round(h * 0.8) };
+    }
+    els.cropBox.classList.toggle("fixed", Boolean(state.cropFixed));
     els.cropOverlay.hidden = false;
     els.cropToggle.hidden = true;
     els.cropApply.hidden = false;
@@ -338,11 +393,14 @@
   function exitCropMode() {
     state.cropMode = false;
     state.crop = null;
+    state.cropFixed = null;
     state.dragging = null;
+    els.cropBox.classList.remove("fixed");
     els.cropOverlay.hidden = true;
     els.cropToggle.hidden = false;
     els.cropApply.hidden = true;
     els.cropCancel.hidden = true;
+    if (els.cropInfo) els.cropInfo.textContent = "";
   }
 
   function updateCropOverlay() {
@@ -352,16 +410,6 @@
     els.cropBox.style.top = state.crop.y * s + "px";
     els.cropBox.style.width = state.crop.w * s + "px";
     els.cropBox.style.height = state.crop.h * s + "px";
-  }
-
-  function clampCrop(crop) {
-    const W = state.work.width;
-    const H = state.work.height;
-    let x = Math.min(Math.max(0, crop.x), W - 10);
-    let y = Math.min(Math.max(0, crop.y), H - 10);
-    let w = Math.min(Math.max(10, crop.w), W - x);
-    let h = Math.min(Math.max(10, crop.h), H - y);
-    return { x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) };
   }
 
   function applyCrop() {
@@ -381,7 +429,7 @@
     if (!state.cropMode) return;
     const handle = e.target && e.target.dataset ? e.target.dataset.handle : null;
     state.dragging = {
-      kind: handle ? "resize" : "move",
+      kind: handle && !state.cropFixed ? "resize" : "move",
       handle: handle || null,
       startX: e.clientX,
       startY: e.clientY,
@@ -392,39 +440,90 @@
   }
 
   function onCropPointerMove(e) {
-    if (!state.dragging || !state.crop) return;
+    if (!state.dragging || !state.crop || !state.work) return;
     const s = state.scale || 1;
     const dx = (e.clientX - state.dragging.startX) / s;
     const dy = (e.clientY - state.dragging.startY) / s;
     const orig = state.dragging.orig;
-    let x1 = orig.x;
-    let y1 = orig.y;
-    let x2 = orig.x + orig.w;
-    let y2 = orig.y + orig.h;
-    if (state.dragging.kind === "move") {
-      x1 += dx;
-      y1 += dy;
-      x2 += dx;
-      y2 += dy;
+    let x = orig.x;
+    let y = orig.y;
+    let w = orig.w;
+    let h = orig.h;
+    if (state.cropFixed || state.dragging.kind === "move") {
+      x = orig.x + dx;
+      y = orig.y + dy;
+      if (state.cropFixed) {
+        w = state.cropFixed.w;
+        h = state.cropFixed.h;
+      }
     } else {
-      const h = state.dragging.handle;
-      if (h.indexOf("e") !== -1) x2 = orig.x + orig.w + dx;
-      if (h.indexOf("s") !== -1) y2 = orig.y + orig.h + dy;
-      if (h.indexOf("w") !== -1) x1 = orig.x + dx;
-      if (h.indexOf("n") !== -1) y1 = orig.y + dy;
+      let x1 = orig.x;
+      let y1 = orig.y;
+      let x2 = orig.x + orig.w;
+      let y2 = orig.y + orig.h;
+      const hd = state.dragging.handle || "";
+      if (hd.indexOf("e") !== -1) x2 = orig.x + orig.w + dx;
+      if (hd.indexOf("s") !== -1) y2 = orig.y + orig.h + dy;
+      if (hd.indexOf("w") !== -1) x1 = orig.x + dx;
+      if (hd.indexOf("n") !== -1) y1 = orig.y + dy;
+      x = Math.min(x1, x2);
+      y = Math.min(y1, y2);
+      w = Math.abs(x2 - x1);
+      h = Math.abs(y2 - y1);
     }
-    const W = state.work.width;
-    const H = state.work.height;
-    x1 = Math.min(Math.max(0, x1), W - 10);
-    y1 = Math.min(Math.max(0, y1), H - 10);
-    x2 = Math.min(Math.max(x1 + 10, x2), W);
-    y2 = Math.min(Math.max(y1 + 10, y2), H);
-    state.crop = { x: Math.round(x1), y: Math.round(y1), w: Math.round(x2 - x1), h: Math.round(y2 - y1) };
+    state.crop = clampCrop({ x: x, y: y, w: w, h: h });
     updateCropOverlay();
   }
 
   function onCropPointerUp() {
     state.dragging = null;
+  }
+
+  function setupResizer() {
+    let resizing = false;
+    els.resizer.addEventListener("pointerdown", (e) => {
+      resizing = true;
+      els.resizer.classList.add("active");
+      e.preventDefault();
+    });
+    window.addEventListener("pointermove", (e) => {
+      if (!resizing) return;
+      const w = Math.min(560, Math.max(180, e.clientX));
+      els.sidebar.style.width = w + "px";
+      els.sidebar.style.minWidth = w + "px";
+    });
+    window.addEventListener("pointerup", () => {
+      if (!resizing) return;
+      resizing = false;
+      els.resizer.classList.remove("active");
+      try {
+        localStorage.setItem("modipix-sidebar-width", els.sidebar.style.width);
+      } catch (err) {}
+    });
+    try {
+      const saved = localStorage.getItem("modipix-sidebar-width");
+      if (saved) {
+        els.sidebar.style.width = saved;
+        els.sidebar.style.minWidth = saved;
+      }
+    } catch (err) {}
+  }
+
+  function setupAutoRender() {
+    if (typeof ResizeObserver !== "undefined") {
+      let pending = false;
+      const ro = new ResizeObserver(() => {
+        if (pending) return;
+        pending = true;
+        requestAnimationFrame(() => {
+          pending = false;
+          render();
+        });
+      });
+      ro.observe(els.stage);
+    }
+    window.addEventListener("load", () => render());
+    window.addEventListener("resize", () => render());
   }
 
   function bindEvents() {
@@ -478,7 +577,7 @@
       });
     });
 
-    els.cropToggle.addEventListener("click", enterCropMode);
+    els.cropToggle.addEventListener("click", prepareCropCm);
     els.cropCancel.addEventListener("click", exitCropMode);
     els.cropApply.addEventListener("click", applyCrop);
     els.cropBox.addEventListener("pointerdown", onCropPointerDown);
@@ -554,24 +653,32 @@
       els.qualityRow.style.visibility = lossy ? "visible" : "hidden";
     });
 
-    els.exportBtn.addEventListener("click", () => {
+    els.exportBtn.addEventListener("click", async () => {
       if (!state.result) return;
       const format = els.exportFormat.value;
       const quality = parseInt(els.exportQuality.value, 10) / 100;
       const ext = format === "image/png" ? "png" : format === "image/jpeg" ? "jpg" : "webp";
-      state.result.toBlob((blob) => {
-        if (!blob) return;
-        const a = document.createElement("a");
-        a.href = URL.createObjectURL(blob);
-        a.download = "modipix-" + Date.now() + "." + ext;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-      }, format, quality);
+      const blob = await new Promise((resolve) => state.result.toBlob(resolve, format, quality));
+      if (!blob) return;
+      let out = blob;
+      if (format === "image/png" || format === "image/jpeg") {
+        const buf = await blob.arrayBuffer();
+        const fixed = format === "image/png"
+          ? META.setPngDpi(buf, state.dpi)
+          : META.setJpegDpi(buf, state.dpi);
+        out = new Blob([fixed], { type: format });
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(out);
+      a.download = "modipix-" + Date.now() + "." + ext;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 5000);
     });
 
-    window.addEventListener("resize", () => render());
+    setupResizer();
+    setupAutoRender();
   }
 
   buildFilterUI();

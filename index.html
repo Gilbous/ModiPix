@@ -33,15 +33,29 @@
           <button type="button" data-geometry="flip-h">Retourner H</button>
           <button type="button" data-geometry="flip-v">Retourner V</button>
         </div>
-        <div class="row">
-          <button type="button" id="crop-toggle">Recadrer</button>
-          <button type="button" id="crop-apply" hidden>Valider</button>
-          <button type="button" id="crop-cancel" hidden>Annuler</button>
-        </div>
         <div class="row resize-row">
           <label>L <input type="number" id="resize-w" min="1" step="1"></label>
           <label>H <input type="number" id="resize-h" min="1" step="1"></label>
           <button type="button" id="resize-apply">Redimensionner</button>
+        </div>
+        <h2>Recadrage en centimètres</h2>
+        <div class="row crop-cm">
+          <label>DPI
+            <select id="crop-dpi">
+              <option value="96">96</option>
+              <option value="150">150</option>
+              <option value="300" selected>300</option>
+              <option value="600">600</option>
+            </select>
+          </label>
+          <label>L cm <input type="number" id="crop-wcm" min="0.1" step="0.1" placeholder="10"></label>
+          <label>H cm <input type="number" id="crop-hcm" min="0.1" step="0.1" placeholder="15"></label>
+        </div>
+        <p id="crop-info" class="hint"></p>
+        <div class="row">
+          <button type="button" id="crop-toggle">Préparer le recadrage</button>
+          <button type="button" id="crop-apply" hidden>Valider</button>
+          <button type="button" id="crop-cancel" hidden>Annuler</button>
         </div>
       </section>
       <section id="export-section" hidden>
@@ -64,6 +78,7 @@
         </div>
       </section>
     </aside>
+    <div id="resizer" title="Redimensionner le panneau"></div>
     <section id="stage">
       <div id="drop-zone">
         <p class="big">Aucune image chargée</p>
@@ -102,6 +117,8 @@
   </main>
   <script src="src/pixels.js"></script>
   <script src="src/history.js"></script>
+  <script src="src/cm.js"></script>
+  <script src="src/metadata.js"></script>
   <script src="src/app.js"></script>
 </body>
 </html>

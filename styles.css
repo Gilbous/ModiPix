@@ -245,3 +245,38 @@ input[type="range"] {
 .handle.sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
 .handle.s  { left: calc(50% - 6px); bottom: -6px; cursor: ns-resize; }
 .handle.se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+
+#resizer {
+  width: 6px;
+  flex: none;
+  cursor: col-resize;
+  background: transparent;
+}
+
+#resizer:hover, #resizer.active {
+  background: var(--accent);
+}
+
+.crop-cm label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-dim);
+}
+
+.crop-cm input {
+  width: 56px;
+}
+
+#crop-info {
+  min-height: 1em;
+  margin: 4px 0;
+}
+
+#crop-box.fixed {
+  cursor: move;
+}
+
+#crop-box.fixed .handle {
+  display: none;
+}
